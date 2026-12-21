@@ -1,0 +1,61 @@
+/* Demo frame only. Each look styles itself inside .sh-stage and must not rely on anything here. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { font: 14px/1.4 system-ui, sans-serif; color: #111; background: #f3f3f1; }
+
+.sh { display: flex; flex-direction: column; height: 100%; }
+.sh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; background: #16161a; color: #eee; font-size: 12px; }
+.sh-title { font-size: 13px; }
+.sh-spacer { flex: 1; }
+.sh-seg { display: flex; align-items: center; }
+.sh-seg-label { margin-right: 6px; color: #9a9aa5; }
+.sh-seg button, .sh-btn { font: inherit; padding: 5px 9px; border: 1px solid #3a3a44; background: #23232a; color: #ddd; cursor: pointer; }
+.sh-seg button + button { border-left: 0; }
+.sh-seg button:first-of-type { border-radius: 6px 0 0 6px; }
+.sh-seg button:last-of-type { border-radius: 0 6px 6px 0; }
+.sh-btn { border-radius: 6px; }
+.sh-seg button[aria-pressed='true'], .sh-btn[aria-pressed='true'] { background: #fff; color: #111; border-color: #fff; }
+.sh-body { flex: 1; display: flex; min-height: 0; }
+.sh-stage { flex: 1; min-width: 0; overflow: auto; }
+
+.tl { width: 340px; flex: none; overflow: auto; padding: 12px; background: #fff; border-left: 1px solid #ddd; font-size: 12px; }
+.tl-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #777; margin-bottom: 6px; }
+.tl-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+.tl-nav button { font: inherit; width: 28px; height: 28px; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; }
+.tl-field { display: grid; gap: 4px; color: #555; }
+.tl select, .tl input { font: inherit; padding: 5px 6px; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-width: 0; }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0; color: #555; }
+.k::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; vertical-align: -1px; }
+.k-book::before { background: #3b9eea; }
+.k-own::before { background: #b9b9c2; }
+.k-t1::before { border: 2px solid #15803d; }
+.k-t2::before { border: 2px dashed #b45309; }
+.k-t0::before { border: 2px solid #777; }
+
+.tl-day { position: relative; margin: 8px 0 12px 44px; }
+.tl-mark { position: absolute; left: 0; right: 0; border-top: 1px solid #eee; }
+.tl-mark span { position: absolute; left: -44px; top: -8px; width: 38px; text-align: right; color: #888; font-size: 11px; }
+.tl-closed { position: absolute; inset: 0; display: grid; place-items: center; color: #999; background: #fafafa; }
+.tl-block, .tl-slot, .tl-window { position: absolute; left: 0; overflow: hidden; border-radius: 4px; padding: 1px 6px; font-size: 11px; line-height: 1.25; }
+.tl-block { right: 78px; }
+.tl-block button { position: absolute; top: 0; right: 2px; border: 0; background: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; padding: 1px 3px; }
+.tl-book { background: #3b9eea; color: #05233b; }
+.tl-own { background: #d9d9e0; color: #333; }
+.tl-lunch { background: repeating-linear-gradient(45deg, #f1f1f1, #f1f1f1 6px, #e2e2e2 6px, #e2e2e2 12px); color: #555; }
+.tl-window { right: 78px; border: 1px dashed #aaa; color: #888; pointer-events: none; }
+.tl-window span { position: absolute; bottom: 1px; left: 6px; }
+.tl-slot { left: auto; right: 0; width: 72px; font: inherit; font-size: 11px; text-align: center; background: #fff; cursor: pointer; }
+.tl-t0 { border: 1px solid #999; color: #444; }
+.tl-t1 { border: 2px solid #15803d; color: #15803d; font-weight: 600; }
+.tl-t2 { border: 2px dashed #b45309; color: #b45309; }
+.tl-later { opacity: 0.55; }
+.tl-add { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 10px; border-top: 1px solid #eee; }
+.tl-add .tl-kicker, .tl-add input:first-of-type { grid-column: 1 / -1; margin: 0; }
+.tl-add .sh-btn { grid-column: 1 / -1; background: #16161a; color: #fff; }
+.tl-hint { color: #777; }
+
+@media (max-width: 900px) {
+  .sh-body { flex-direction: column; overflow: auto; }
+  .sh-stage { overflow: visible; flex: none; }
+  .tl { width: auto; border-left: 0; border-top: 1px solid #ddd; overflow: visible; }
+}
