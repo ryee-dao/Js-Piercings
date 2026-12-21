@@ -1,9 +1,5 @@
-import type { Depth } from '../../store/types';
+import '@fontsource-variable/inter';
+import './panel.css';
 
-export function Booking() {
-  return <p style={{ padding: 24 }}>"panel" booking page: not built yet.</p>;
-}
-
-export function Admin({ depth }: { depth: Depth }) {
-  return <p style={{ padding: 24 }}>"panel" admin console ({depth}): not built yet.</p>;
-}
+export { Booking } from './Booking';
+export { Admin } from './Admin';
