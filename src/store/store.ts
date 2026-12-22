@@ -148,7 +148,7 @@ export const useStore = create<State>()(
     }),
     {
       // Bump the name whenever the saved shape changes, so an old browser copy is dropped.
-      name: 'js-piercings-demo-v3',
+      name: 'js-piercings-demo-v4',
       partialize: ({ services, settings, bookings, personal, demo }) => ({ services, settings, bookings, personal, demo }),
     },
   ),

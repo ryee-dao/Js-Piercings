@@ -100,11 +100,26 @@ describe('anchoring', () => {
     expect(tier(r, 1)).toContain(hm(12)); // straight after the event
   });
 
-  it('personal events only anchor when the setting is on', () => {
-    const off = day({ personal: [at(15, 0, 60)], anchoring: { ...base.anchoring, anchorToPersonal: false } });
-    expect(off.status).toBe('open-day');
-    expect(off.slots.some((s) => s.start === hm(15))).toBe(false);
-    expect(day({ personal: [at(15, 0, 60)] }).status).toBe('anchored');
+  it('a personal event alone does not anchor: the day stays open and just skips it', () => {
+    const r = day({ personal: [at(15, 0, 60)] });
+    expect(r.status).toBe('open-day');
+    expect(r.slots.every((s) => s.tier === 0)).toBe(true);
+    expect(r.slots.slice(0, 3).map((s) => s.start)).toEqual([hm(10), hm(10, 40), hm(11, 20)]);
+    expect(r.slots.every((s) => s.end <= hm(15) || s.start >= hm(16))).toBe(true);
+    expect(r.slots.some((s) => s.start === hm(16))).toBe(true); // carries on straight after it
+  });
+
+  it('the first booking anchors the day, not a personal event that was there before it', () => {
+    const r = day({ personal: [at(15, 0, 60)], bookings: [at(11, 5, 40)], anchoring: { ...base.anchoring, anchorToPersonal: false } });
+    expect(r.status).toBe('anchored');
+    expect(tier(r, 1)).toEqual([hm(10, 25), hm(11, 45)]);
+  });
+
+  it('once there is a booking, personal events pull times next to them only when the setting is on', () => {
+    const input = { personal: [at(15, 0, 60)], bookings: [at(11, 5, 40)] };
+    expect(tier(day(input), 1)).toEqual([hm(10, 25), hm(11, 45), hm(14, 20), hm(16)]);
+    const off = day({ ...input, anchoring: { ...base.anchoring, anchorToPersonal: false } });
+    expect(tier(off, 1)).toEqual([hm(10, 25), hm(11, 45)]);
   });
 
   it('fills an exact gap with a single time', () => {

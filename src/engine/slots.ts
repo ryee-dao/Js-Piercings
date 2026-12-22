@@ -49,7 +49,8 @@ export function lunchWindow(input: Pick<DayInput, 'hours' | 'lunch'>): Interval 
  * The times to offer for one service on one day.
  *
  * Nothing booked yet: the times that would pack the day solid with this service (or a
- * plain grid, by setting). Once there is an appointment, times are chained off it instead. Tier 1 is back-to-back with an existing appointment (straight
+ * plain grid, by setting). Once there is an appointment, times are chained off it instead.
+ * A personal calendar event never counts as that first appointment. Tier 1 is back-to-back with an existing appointment (straight
  * before or straight after). Tier 2 is where tier 1 would chain to next, so it leaves a
  * hole exactly one of this service wide. A chain that runs into lunch or a personal event
  * hops to the far side of it and carries on.
@@ -95,9 +96,13 @@ export function computeDaySlots(input: DayInput): DaySlots {
     if (!prev || slot.tier < prev.tier) found.set(slot.start, slot);
   };
 
-  const anchors = mergeIntervals(anchoring.anchorToPersonal ? [...bookings, ...personal] : bookings);
+  // Only a booking starts the packing. A personal event alone leaves the day open: it blocks
+  // its own time and nothing more. Once there is a booking, personal events can pull
+  // appointments next to them too, by setting.
+  const anchored = anchoring.enabled && bookings.length > 0;
+  const anchors = anchored ? mergeIntervals(anchoring.anchorToPersonal ? [...bookings, ...personal] : bookings) : [];
 
-  if (!anchoring.enabled || anchors.length === 0) {
+  if (!anchored) {
     const step = anchoring.openDayStepMin;
     if (step <= 0) {
       // Back-to-back: the day as it would look packed solid with this service, each time
@@ -147,5 +152,5 @@ export function computeDaySlots(input: DayInput): DaySlots {
 
   const earliest = input.earliestStart ?? -Infinity;
   const slots = [...found.values()].filter((s) => s.start >= earliest).sort((a, b) => a.start - b.start);
-  return { status: !anchoring.enabled || anchors.length === 0 ? 'open-day' : 'anchored', slots };
+  return { status: anchored ? 'anchored' : 'open-day', slots };
 }

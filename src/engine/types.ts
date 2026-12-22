@@ -33,7 +33,10 @@ export interface AnchoringSettings {
    * time starts where the one before ends, so the day can fill with no gaps.
    */
   openDayStepMin: number;
-  /** Whether personal calendar events also pull appointments next to them. */
+  /**
+   * On a day that already has a booking, personal events also pull appointments next to
+   * them. A personal event alone never starts the packing.
+   */
   anchorToPersonal: boolean;
   /** Hide second-ring times that would strand a gap too short for any service. */
   avoidSlivers: boolean;

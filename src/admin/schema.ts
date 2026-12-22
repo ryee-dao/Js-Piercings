@@ -56,7 +56,7 @@ export const SECTIONS: Section[] = [
         help: 'Back-to-back offers only the times that would fill the day with no gaps for that service.',
         options: [{ value: 0, label: 'Back-to-back, no gaps' }, ...[15, 20, 30, 60].map((n) => ({ value: n, label: `Every ${n} min` }))] },
       { path: 'anchoring.anchorToPersonal', label: 'Also pack next to personal events', kind: 'toggle', depth: 'advanced',
-        showIf: (s) => s.anchoring.enabled, help: 'A dentist visit counts as something to book right before or after.' },
+        showIf: (s) => s.anchoring.enabled, help: 'Only on days that already have a booking. A dentist visit alone leaves the day open.' },
       { path: 'anchoring.avoidSlivers', label: 'Hide times that strand an unusable gap', kind: 'toggle', depth: 'advanced',
         showIf: (s) => s.anchoring.enabled && s.anchoring.tiers > 1 },
     ],

@@ -40,7 +40,9 @@ export function seedDays(today: ISODate = toISO(new Date())) {
   const mixed = addDays(today, 2);
   let packed = addDays(today, 3);
   while (weekdayOf(packed) !== 6) packed = addDays(packed, 1);
-  return { single, mixed, packed };
+  // A day with only a personal event on it, to show that it does not start the packing.
+  const personalOnly = addDays(today, weekdayOf(addDays(today, 3)) === 6 ? 4 : 3);
+  return { single, mixed, packed, personalOnly };
 }
 
 const DURATION: Record<string, number> = Object.fromEntries(seedServices().map((s) => [s.id, s.durationMin]));
@@ -70,6 +72,9 @@ export function seedBookings(today?: ISODate): Booking[] {
 }
 
 export function seedPersonal(today?: ISODate): PersonalEvent[] {
-  const { mixed } = seedDays(today);
-  return [{ id: 'seed-p0', date: mixed, start: hm(15), end: hm(16), title: 'Dentist' }];
+  const { mixed, personalOnly } = seedDays(today);
+  return [
+    { id: 'seed-p0', date: mixed, start: hm(15), end: hm(16), title: 'Dentist' },
+    { id: 'seed-p1', date: personalOnly, start: hm(11), end: hm(12), title: 'Supplier call' },
+  ];
 }
