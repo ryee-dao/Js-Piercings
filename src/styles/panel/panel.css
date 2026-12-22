@@ -66,15 +66,28 @@
 .st-panel .pn-card { width: 100%; background: var(--pn-surface); border: 1px solid var(--pn-line); border-radius: 12px; }
 .st-panel .pn-narrow { max-width: 620px; }
 .st-panel .pn-head { display: grid; gap: 6px; padding: 32px 32px 28px; }
-.st-panel .pn-service { position: relative; display: grid; gap: 6px; padding: 20px 32px; border-top: 1px solid var(--pn-line); }
-.st-panel .pn-service:hover { background: #fafafa; }
-.st-panel .pn-service:last-child { border-radius: 0 0 12px 12px; }
-.st-panel .pn-service-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.st-panel .pn-service-top .pn-muted { white-space: nowrap; }
-.st-panel .pn-service-name { font: inherit; font-size: 15px; font-weight: 600; color: var(--pn-ink); text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
-.st-panel .pn-service-name::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.st-panel .pn-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.st-panel .pn-examples li { font-size: 12px; color: var(--pn-muted); padding: 2px 8px; border: 1px solid var(--pn-line); border-radius: 999px; }
+.st-panel .pn-services > li { border-top: 1px solid var(--pn-line); }
+.st-panel .pn-services > li:last-child .pn-srow { border-radius: 0 0 12px 12px; }
+.st-panel .pn-empty { padding: 20px 32px 28px; border-top: 1px solid var(--pn-line); }
+
+/* A service row, as on his current page: name, description, gem examples, length pill. */
+.st-panel .pn-srow {
+  display: grid; justify-items: start; gap: 6px; width: 100%; padding: 22px 32px 24px;
+  font: inherit; color: var(--pn-text); text-align: left; background: var(--pn-surface); border: 0;
+}
+.st-panel button.pn-srow { cursor: pointer; }
+.st-panel button.pn-srow:hover { background: #fafafa; }
+.st-panel button.pn-srow:focus-visible { outline-offset: -2px; }
+.st-panel .pn-row-name { font-size: 15px; line-height: 1.35; font-weight: 650; color: var(--pn-ink); }
+.st-panel .pn-row-desc { color: var(--pn-muted); }
+.st-panel .pn-gems { display: grid; gap: 1px; color: var(--pn-muted); }
+.st-panel .pn-gem { display: block; }
+.st-panel .pn-badge {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 10px 3px 8px;
+  font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--pn-text); white-space: nowrap;
+  border: 1px solid var(--pn-line-strong); border-radius: 999px;
+}
+.st-panel .pn-badge svg { flex: none; color: var(--pn-muted); }
 
 .st-panel .pn-cols { display: grid; }
 .st-panel .pn-cols > * { padding: 32px 28px; min-width: 0; }
@@ -84,7 +97,8 @@
 
 .st-panel .pn-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .st-panel .pn-summary .pn-link { margin-bottom: 14px; }
-.st-panel .pn-facts { display: grid; gap: 8px; width: 100%; margin: 6px 0; }
+.st-panel .pn-facts { display: grid; gap: 8px; width: 100%; margin: 10px 0 0; }
+.st-panel .pn-summary .pn-badge { margin-top: 2px; }
 .st-panel .pn-facts > div { display: flex; justify-content: space-between; gap: 16px; padding-top: 8px; border-top: 1px solid var(--pn-line); }
 .st-panel .pn-facts dt { color: var(--pn-muted); }
 .st-panel .pn-facts dd { color: var(--pn-ink); font-weight: 500; text-align: right; }
@@ -143,6 +157,36 @@
 .st-panel .pn-move .pn-error { flex-basis: 100%; }
 .st-panel .pn-add { margin-top: 16px; }
 
+/* Admin: services as compact lines, one opened into an editor with a live preview */
+.st-panel .pn-content-wide { max-width: 1040px; }
+.st-panel .pn-lede { margin: -8px 0 18px; }
+.st-panel .pn-svc-list { border-bottom: 1px solid var(--pn-line); }
+.st-panel .pn-svc { border-top: 1px solid var(--pn-line); }
+.st-panel .pn-svc-line { display: flex; align-items: center; gap: 12px; scroll-margin: 64px 0 16px; }
+.st-panel .pn-svc-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 4px 8px 0;
+  font: inherit; color: var(--pn-ink); text-align: left; background: none; border: 0; cursor: pointer;
+}
+.st-panel .pn-svc-toggle:focus-visible { outline-offset: -2px; }
+.st-panel .pn-chev { flex: none; color: var(--pn-muted); transition: transform 0.15s ease; }
+.st-panel .pn-svc-toggle[aria-expanded='true'] .pn-chev { transform: rotate(90deg); color: var(--pn-ink); }
+.st-panel .pn-svc-name { flex: 0 1 auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-panel .pn-svc-toggle:hover .pn-svc-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pn-line-strong); }
+.st-panel .pn-svc-len { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.st-panel .pn-editor-wrap { container-type: inline-size; padding: 4px 0 28px 26px; }
+.st-panel .pn-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.st-panel .pn-editor-fields { display: grid; gap: 18px; align-content: start; }
+.st-panel .pn-editor-fields .pn-help { margin-top: -2px; }
+.st-panel .pn-start { justify-self: start; }
+.st-panel .pn-remove { grid-column: 1 / -1; justify-self: start; }
+.st-panel .pn-preview { display: grid; gap: 10px; align-content: start; }
+.st-panel .pn-preview-frame { border: 1px solid var(--pn-line); border-radius: 12px; overflow: hidden; }
+.st-panel .pn-preview-frame .pn-srow { padding: 20px 24px 22px; }
+@container (min-width: 640px) {
+  .st-panel .pn-editor { grid-template-columns: minmax(0, 1fr) minmax(260px, 0.9fr); gap: 36px; }
+  .st-panel .pn-preview { position: sticky; top: 16px; }
+}
+
 /* Narrow containers: one column */
 @container (max-width: 860px) {
   .st-panel .pn-cols-3 { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
@@ -159,8 +203,9 @@
 }
 @container (max-width: 520px) {
   .st-panel .pn-page { padding: 20px 12px 40px; }
-  .st-panel .pn-head, .st-panel .pn-service, .st-panel .pn-done { padding-left: 20px; padding-right: 20px; }
+  .st-panel .pn-head, .st-panel .pn-services .pn-srow, .st-panel .pn-empty, .st-panel .pn-done { padding-left: 20px; padding-right: 20px; }
   .st-panel .pn-cols > * { padding: 24px 20px; }
   .st-panel .pn-input { font-size: 16px; }
   .st-panel .pn-item-main > .pn-grow { flex-basis: 100%; }
+  .st-panel .pn-editor-wrap { padding-left: 0; }
 }

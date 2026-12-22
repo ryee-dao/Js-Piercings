@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { addDays, fmtDate, fmtDuration, fmtTime, fromISO, toISO, type ISODate } from '../../engine/time';
+import { addDays, fmtDate, fmtTime, fromISO, toISO, type ISODate } from '../../engine/time';
 import { useAvailability, useOpenDates, useStore } from '../../store/store';
 import type { Service } from '../../store/types';
+import { Examples, LengthBadge, ServiceRow } from './ServiceRow';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const monthKey = (iso: ISODate) => iso.slice(0, 7);
@@ -14,14 +15,17 @@ function Summary({ service, back, onBack }: { service: Service; back: string; on
       <button type="button" className="pn-link" onClick={onBack}>← {back}</button>
       <p className="pn-kicker">J's Piercings</p>
       <h2 className="pn-h2">{service.name}</h2>
-      <dl className="pn-facts">
-        <div><dt>Length</dt><dd>{fmtDuration(service.durationMin)}</dd></div>
-        {flow.date && <div><dt>Day</dt><dd>{fmtDate(flow.date)}</dd></div>}
-        {flow.step === 'details' && flow.slotStart != null && (
-          <div><dt>Time</dt><dd>{fmtTime(flow.slotStart)}</dd></div>
-        )}
-      </dl>
-      <p className="pn-muted">{service.description}</p>
+      {service.description.trim() && <p className="pn-row-desc">{service.description}</p>}
+      <Examples examples={service.examples} />
+      <LengthBadge minutes={service.durationMin} />
+      {(flow.date || (flow.step === 'details' && flow.slotStart != null)) && (
+        <dl className="pn-facts">
+          {flow.date && <div><dt>Day</dt><dd>{fmtDate(flow.date)}</dd></div>}
+          {flow.step === 'details' && flow.slotStart != null && (
+            <div><dt>Time</dt><dd>{fmtTime(flow.slotStart)}</dd></div>
+          )}
+        </dl>
+      )}
     </aside>
   );
 }
@@ -144,18 +148,10 @@ export function Booking() {
             </header>
             <ul className="pn-services">
               {services.filter((s) => s.active).map((s) => (
-                <li key={s.id} className="pn-service">
-                  <div className="pn-service-top">
-                    <button type="button" className="pn-service-name" onClick={() => pickService(s.id)}>{s.name}</button>
-                    <span className="pn-muted">{fmtDuration(s.durationMin)}</span>
-                  </div>
-                  <p className="pn-muted">{s.description}</p>
-                  {s.examples.length > 0 && (
-                    <ul className="pn-examples">{s.examples.map((x) => <li key={x}>{x}</li>)}</ul>
-                  )}
-                </li>
+                <li key={s.id}><ServiceRow service={s} onPick={() => pickService(s.id)} /></li>
               ))}
             </ul>
+            {!services.some((s) => s.active) && <p className="pn-muted pn-empty">No services are open for booking right now.</p>}
           </div>
         )}
         {service && step === 'time' && (

@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SECTIONS, depthAtLeast, visibleFields, type Field } from '../../admin/schema';
-import { fmtDate, fmtTime, fromTimeInput, toISO, toTimeInput } from '../../engine/time';
+import { ChevronRight } from 'lucide-react';
+import { fmtDate, fmtDuration, fmtTime, fromTimeInput, toISO, toTimeInput } from '../../engine/time';
 import { getPath, useStore } from '../../store/store';
 import type { Booking, Depth, Service } from '../../store/types';
+import { ServiceRow } from './ServiceRow';
 
 const TABS = ['Services', 'Hours', 'Scheduling', 'Bookings', 'Google Calendar'] as const;
 type Tab = (typeof TABS)[number];
@@ -42,34 +44,96 @@ function NumberInput(p: { value: number; onChange(v: number): void; label: strin
     value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />;
 }
 
+const parseExamples = (text: string) => text.split('\n').map((x) => x.trim()).filter(Boolean);
+
+/** One service opened for editing, with the customer row it produces beside (or under) it. */
+function ServiceEditor({ service, canRemove, onRemove }: { service: Service; canRemove: boolean; onRemove(): void }) {
+  const patch = (p: Partial<Service>) => useStore.getState().saveService({ ...service, ...p });
+  // The raw text is kept here: rebuilding it from the saved array would swallow a fresh line break.
+  const [examplesText, setExamplesText] = useState(() => service.examples.join('\n'));
+  useEffect(() => {
+    // Only resync when the store changed underneath us (a reset, another tab), never while typing.
+    if (parseExamples(examplesText).join('\n') !== service.examples.join('\n')) setExamplesText(service.examples.join('\n'));
+  }, [service.examples]);
+  const id = `svc-${service.id}`;
+  return (
+    <div className="pn-editor">
+      <div className="pn-editor-fields">
+        <div className="pn-field">
+          <label htmlFor={`${id}-name`}>Name</label>
+          <input id={`${id}-name`} className="pn-input" value={service.name} onChange={(e) => patch({ name: e.target.value })} />
+        </div>
+        <div className="pn-field">
+          <span aria-hidden="true">Length</span>
+          <span className="pn-unit pn-start">
+            <NumberInput label={`Length of ${service.name} in minutes`} value={service.durationMin} min={5} max={480} step={5}
+              onChange={(durationMin) => patch({ durationMin })} />
+            minutes
+          </span>
+        </div>
+        <div className="pn-field">
+          <label htmlFor={`${id}-desc`}>Description</label>
+          <textarea id={`${id}-desc`} className="pn-input" rows={3} value={service.description}
+            onChange={(e) => patch({ description: e.target.value })} />
+        </div>
+        <div className="pn-field">
+          <label htmlFor={`${id}-ex`}>Examples</label>
+          <small id={`${id}-ex-help`} className="pn-help">One per line. Each line gets a 💎 on the booking page; the list shows the first two.</small>
+          <textarea id={`${id}-ex`} className="pn-input" rows={4} value={examplesText} placeholder={'Lobe Set\nDouble Helix'}
+            aria-describedby={`${id}-ex-help`}
+            onChange={(e) => { setExamplesText(e.target.value); patch({ examples: parseExamples(e.target.value) }); }} />
+        </div>
+      </div>
+      <div className="pn-preview">
+        <p className="pn-kicker">What customers see</p>
+        <div className="pn-preview-frame"><ServiceRow service={service} /></div>
+        {!service.active && <p className="pn-help">Hidden from the booking page while it is off.</p>}
+      </div>
+      {canRemove && (
+        <button type="button" className="pn-btn pn-remove" onClick={onRemove}>Remove this service</button>
+      )}
+    </div>
+  );
+}
+
 function Services({ depth }: { depth: Depth }) {
   const services = useStore((s) => s.services);
   const { saveService, removeService } = useStore.getState();
   const full = depthAtLeast(depth, 'standard');
-  const add = () => saveService({ id: Math.random().toString(36).slice(2, 10), name: 'New service', description: '', examples: [], durationMin: 30, active: true });
-  const patch = (s: Service, p: Partial<Service>) => saveService({ ...s, ...p });
+  const [openId, setOpenId] = useState<string | null>(null);
+  const add = () => {
+    const id = Math.random().toString(36).slice(2, 10);
+    saveService({ id, name: 'New service', description: '', examples: [], durationMin: 30, active: true });
+    setOpenId(id);
+  };
   return (
     <>
+      <p className="pn-muted pn-lede">Open a service to edit it. Changes save as you type.</p>
       {services.length === 0 && <p className="pn-muted">No services yet.</p>}
-      {services.map((s) => (
-        <div key={s.id} className="pn-item">
-          <div className="pn-item-main">
-            <input className="pn-input pn-grow" aria-label="Service name" value={s.name} onChange={(e) => patch(s, { name: e.target.value })} />
-            <span className="pn-unit">
-              <NumberInput label={`Length of ${s.name} in minutes`} value={s.durationMin} min={5} max={480} step={5} onChange={(durationMin) => patch(s, { durationMin })} />
-              min
-            </span>
-            <Toggle label={`${s.name} bookable`} checked={s.active} onChange={(active) => patch(s, { active })} />
-          </div>
-          {full && (
-            <div className="pn-item-main">
-              <textarea className="pn-input pn-grow" rows={2} aria-label={`Description of ${s.name}`} placeholder="Description"
-                value={s.description} onChange={(e) => patch(s, { description: e.target.value })} />
-              <button type="button" className="pn-btn" onClick={() => removeService(s.id)}>Remove</button>
-            </div>
-          )}
-        </div>
-      ))}
+      <ul className="pn-svc-list">
+        {services.map((s) => {
+          const open = s.id === openId;
+          return (
+            <li key={s.id} className="pn-svc" data-open={open || undefined}>
+              <div id={`svc-${s.id}-line`} className="pn-svc-line">
+                <button type="button" className="pn-svc-toggle" aria-expanded={open} aria-controls={`svc-${s.id}-panel`}
+                  onClick={() => setOpenId(open ? null : s.id)}>
+                  <ChevronRight className="pn-chev" size={16} aria-hidden="true" />
+                  <span className="pn-svc-name">{s.name.trim() || 'Untitled service'}</span>
+                  <span className="pn-muted pn-svc-len">{fmtDuration(s.durationMin)}</span>
+                </button>
+                <Toggle label={`${s.name} bookable`} checked={s.active} onChange={(active) => saveService({ ...s, active })} />
+              </div>
+              {open && (
+                <div id={`svc-${s.id}-panel`} className="pn-editor-wrap">
+                  <ServiceEditor key={s.id} service={s} canRemove={full}
+                    onRemove={() => { removeService(s.id); setOpenId(null); }} />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       {full && <button type="button" className="pn-btn pn-add" onClick={add}>Add a service</button>}
     </>
   );
@@ -220,7 +284,7 @@ export function Admin({ depth }: { depth: Depth }) {
             <button key={t} type="button" className="pn-nav-item" aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>
           ))}
         </nav>
-        <section className="pn-content" aria-label={tab}>
+        <section className={`pn-content${tab === 'Services' ? ' pn-content-wide' : ''}`} aria-label={tab}>
           <h2 className="pn-h1">{tab}</h2>
           {tab === 'Services' && <Services depth={depth} />}
           {tab === 'Hours' && <Hours depth={depth} />}
