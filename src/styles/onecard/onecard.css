@@ -296,6 +296,29 @@
 .st-onecard .oc-connected { display: flex; align-items: flex-start; gap: 12px; }
 .st-onecard .oc-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 1px; background: #1f8a5b; }
 
+/* Services editor: settings rows that open into description, examples and a live preview. */
+.st-onecard .oc-lede { margin: -10px 0 18px; }
+.st-onecard .oc-svcs { border-bottom: 1px solid var(--oc-line); }
+.st-onecard .oc-svc { border-top: 1px solid var(--oc-line); }
+.st-onecard .oc-svc.is-open { box-shadow: inset 2px 0 0 var(--oc-accent); }
+.st-onecard .oc-svc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 0; }
+.st-onecard .is-open .oc-svc-row { padding-left: 14px; }
+.st-onecard .oc-disclose { display: inline-flex; align-items: center; gap: 6px; min-width: 128px; justify-content: space-between; }
+.st-onecard .oc-disclose svg { transition: transform 180ms var(--oc-ease); }
+.st-onecard .oc-disclose[aria-expanded='true'] svg { transform: rotate(180deg); }
+.st-onecard .oc-svc-editor {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 20px 28px; align-items: start;
+  padding: 4px 0 20px 14px; animation: oc-open 200ms var(--oc-ease);
+}
+@keyframes oc-open { from { opacity: 0; transform: translateY(-4px); } }
+.st-onecard .oc-svc-fields { display: grid; gap: 14px; justify-items: stretch; }
+.st-onecard .oc-svc-fields .oc-help { margin-top: 0; }
+.st-onecard .oc-danger { justify-self: start; color: #a3122f; }
+.st-onecard .oc-danger:hover:not(:disabled) { border-color: #a3122f; }
+.st-onecard .oc-preview { margin: 0; padding: 12px; border: 1px dashed var(--oc-edge); border-radius: var(--oc-r); background: var(--oc-mirror); }
+.st-onecard .oc-preview figcaption { margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--oc-muted); }
+.st-onecard .oc-preview .oc-service { border: 1px solid var(--oc-line); }
+
 @container (max-width: 680px) {
   .st-onecard .oc-admin { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .st-onecard .oc-nav {
@@ -308,5 +331,8 @@
   .st-onecard .oc-input { font-size: 16px; }
   .st-onecard .oc-item-main > .oc-grow { flex-basis: 100%; }
   .st-onecard .oc-when { flex-basis: 100%; }
+  .st-onecard .oc-item-main > .oc-who { flex: 1 1 0; }
   .st-onecard .oc-move { padding-left: 0; }
+  .st-onecard .oc-svc-editor { grid-template-columns: minmax(0, 1fr); }
+  .st-onecard .oc-svc-row > .oc-input.oc-grow { flex-basis: 100%; }
 }
