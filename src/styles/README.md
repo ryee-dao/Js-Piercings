@@ -39,8 +39,16 @@ const { pickService, pickDate, pickSlot, showMoreTimes, goStep, confirm, resetFl
 - `pickService(id)` also moves to step `'time'`. Steps: `'service' | 'time' | 'details' | 'done'`.
 - `confirm({ name, phone, email, note })` returns an error string or `null`, and moves to
   `'done'` on success.
-- Services to show: `useStore((s) => s.services).filter((s) => s.active)`. Format a length
-  with `fmtDuration`.
+- Services to show: `useStore((s) => s.services).filter((s) => s.active)`, in store order.
+- **A service row** follows the page he uses today, so he recognises it. Top to bottom:
+  1. the name, bold, with his emojis as typed;
+  2. the description;
+  3. the examples, one per line, each starting with 💎. Show the first two and end the
+     second with "…" when there are more;
+  4. the length (`fmtDuration`) as a small outlined badge with a clock icon (`Clock` from
+     `lucide-react`).
+  Rows are separated by a hairline, not boxed one by one. Wherever the chosen service is
+  summarised (beside the calendar, or an opened row), show the description and every example.
 - Times: `useAvailability(flow.serviceId, flow.date)` returns
   `{ status, slots: [{ start, end, tier, side }] }` in minutes from midnight (`fmtTime`).
   - `'open-day'`: show every slot (all tier 0). These are back-to-back times, so their
@@ -60,8 +68,14 @@ const { pickService, pickDate, pickSlot, showMoreTimes, goStep, confirm, resetFl
 
 `depth` is `'simple' | 'standard' | 'advanced'`; test with `depthAtLeast(depth, 'standard')`.
 
-- **Services:** simple = edit name, length in minutes and on/off with `saveService(service)`.
-  Standard and up = also the description, add a service, `removeService(id)`.
+- **Services:** each service is edited in place with `saveService(service)`. At every depth:
+  name, length in minutes, on/off, the description (a textarea) and the examples (a
+  textarea, one example per line, saved as `examples: string[]` with blank lines dropped; say
+  beside it that each line gets a 💎 on the booking page). Keep the raw textarea text in
+  local state: re-deriving it from the saved array on every keystroke swallows the newline
+  he just typed. Beside or under the editor, show a live preview of the row exactly as
+  customers see it, using the same row component as the customer page. Standard and up =
+  also add a service and `removeService(id)`.
 - **Hours:** `settings.hours[0..6]` (0 = Sunday), each `{ closed, open, close }` in minutes.
   Write with `setSetting('hours.3.open', minutes)`. Simple = one open/close pair applied to
   all seven days, plus a closed toggle per day. Standard and up = times per day. Use

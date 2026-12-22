@@ -1,27 +1,28 @@
 import { addDays, hm, toISO, weekdayOf, type ISODate } from '../engine/time';
 import type { Booking, PersonalEvent, Service, Settings } from './types';
 
+/** His eight services, in the order and wording of his current booking page. */
 export const seedServices = (): Service[] => [
+  { id: 'downsize', name: 'Downsize', durationMin: 20, active: true,
+    description: 'Downsizes are appropriate for any piercing after 6-8 weeks of a fresh piercing 💎', examples: [] },
+  { id: 'group4', name: 'Group of 4 👯👯', durationMin: 130, active: true,
+    description: 'Select this option for a party of 4 people!! 💎💗', examples: [] },
+  { id: 'group3', name: 'Group of 3 👯‍♂️🧍‍♀️', durationMin: 95, active: true,
+    description: 'This session is for THREE people to get pierced 💗💎', examples: [] },
+  { id: 'group2', name: 'Group of 2 👯‍♂️', durationMin: 70, active: true,
+    description: 'This session is for TWO people to get pierced 💎💗', examples: [] },
   { id: 'one', name: '1 piercing (1 person)', durationMin: 35, active: true,
     description: 'Select this option for any piercings requiring ONE piece of jewelry',
     examples: ['single lobe', 'helix', 'conch', 'mid-helix'] },
   { id: 'two', name: '2 piercings (1 person)', durationMin: 40, active: true,
-    description: 'Select this option for any piercings requiring TWO pieces of jewelry',
+    description: 'Select this option for any piercings requiring TWO pieces of jewelry (examples below)',
     examples: ['Lobe Set', 'Double Helix', '2 cartilage piercings (any location)'] },
   { id: 'three', name: '3 piercings (1 person)', durationMin: 45, active: true,
-    description: 'Select this option for any piercings requiring THREE pieces of jewelry',
+    description: 'Select this option for any piercings requiring THREE pieces of jewelry (examples below)',
     examples: ['Lobe Set (2) + Helix (1)', 'Double Helix (2) + Conch (1)', 'Lobe Set (2) + Rook (1)'] },
   { id: 'four', name: '4 piercings (1 person)', durationMin: 50, active: true,
-    description: 'Select this option for any piercings requiring FOUR pieces of jewelry',
+    description: 'Select this option for any piercings requiring FOUR pieces of jewelry (examples below)',
     examples: ['Lobe Set (2) + Double Helix (2)', 'Lobe Set (2) + Conch (1) + Rook (1)'] },
-  { id: 'group2', name: 'Group of 2 👯‍♂️', durationMin: 70, active: true,
-    description: 'This session is for TWO people to get pierced 💎💗', examples: [] },
-  { id: 'group3', name: 'Group of 3 👯‍♂️🧍‍♀️', durationMin: 95, active: true,
-    description: 'This session is for THREE people to get pierced 💗💎', examples: [] },
-  { id: 'group4', name: 'Group of 4 👯👯', durationMin: 130, active: true,
-    description: 'Select this option for a party of 4 people!! 💎💗', examples: [] },
-  { id: 'downsize', name: 'Downsize', durationMin: 20, active: true,
-    description: 'Downsizes are appropriate for any piercing after 6-8 weeks of a fresh piercing 💎', examples: [] },
 ];
 
 export const seedSettings = (): Settings => ({
