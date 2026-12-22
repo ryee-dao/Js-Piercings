@@ -56,6 +56,7 @@ body { font: 14px/1.4 system-ui, sans-serif; color: #111; background: #f3f3f1; }
 
 @media (max-width: 900px) {
   .sh-body { flex-direction: column; overflow: auto; }
-  .sh-stage { overflow: visible; flex: none; }
+  /* A grid, so a short page still stretches to the full height. */
+  .sh-stage { overflow: visible; flex: none; display: grid; min-height: calc(100dvh - 90px); }
   .tl { width: auto; border-left: 0; border-top: 1px solid #ddd; overflow: visible; }
 }
