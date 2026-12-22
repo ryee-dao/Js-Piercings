@@ -341,7 +341,7 @@ function HoursPanel({ depth }: { depth: Depth }) {
         <div key={i} className="bd-hours-row">
           <label className="bd-check">
             <input type="checkbox" checked={!h.closed} onChange={(e) => setSetting(`hours.${i}.closed`, !e.target.checked)} />
-            {DAY_NAMES[i]}
+            <abbr title={DAY_NAMES[i]}>{DAY_NAMES[i].slice(0, 3)}</abbr>
           </label>
           {h.closed ? <span className="bd-mute">Closed</span> : perDay ? (
             <span className="bd-set-ctl">

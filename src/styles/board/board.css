@@ -52,7 +52,7 @@
   font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
   border-radius: 6px; padding: 7px 9px; min-width: 0; min-height: 36px;
 }
-.st-board .bd-input.bd-mono { font-family: var(--mono); font-size: 13px; }
+.st-board .bd-input.bd-mono { font-family: var(--mono); font-size: 13px; padding: 6px; }
 .st-board .bd-input:disabled { opacity: 0.4; }
 .st-board .bd-num { width: 76px; font-family: var(--mono); font-size: 13px; }
 .st-board input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; margin: 0; }
@@ -126,6 +126,7 @@
 .st-board .bd-svc-desc { grid-column: 2; font-size: 13px; color: var(--mute); }
 .st-board .bd-set-ctl { display: flex; align-items: center; gap: 8px; }
 .st-board .bd-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.st-board .bd-check abbr { text-decoration: none; }
 .st-board .bd-hours-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .st-board .bd-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0; margin-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
 .st-board .bd-set.bd-check { grid-template-columns: auto minmax(0, 1fr); }
