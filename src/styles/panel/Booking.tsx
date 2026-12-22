@@ -116,8 +116,8 @@ function Details() {
       <h3 className="pn-h3">Your details</h3>
       <label className="pn-field">Name<input className="pn-input" required autoComplete="name" {...field('name')} /></label>
       <label className="pn-field">Phone<input className="pn-input" required type="tel" autoComplete="tel" {...field('phone')} /></label>
-      <label className="pn-field">Email<input className="pn-input" type="email" autoComplete="email" {...field('email')} /></label>
-      <label className="pn-field">Note <span className="pn-muted">(optional)</span>
+      <label className="pn-field"><span>Email <span className="pn-muted">(optional)</span></span><input className="pn-input" type="email" autoComplete="email" {...field('email')} /></label>
+      <label className="pn-field"><span>Note <span className="pn-muted">(optional)</span></span>
         <textarea className="pn-input" rows={3} {...field('note')} />
       </label>
       {error && <p className="pn-error" role="alert">{error}</p>}

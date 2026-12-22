@@ -114,6 +114,7 @@
 .st-panel .pn-contact { font-size: 13px; color: var(--pn-muted); padding: 12px 14px; border: 1px solid var(--pn-line); border-radius: 8px; }
 
 .st-panel .pn-form { display: grid; gap: 16px; align-content: start; }
+.st-panel .pn-form .pn-h3 { min-height: 36px; display: flex; align-items: center; }
 .st-panel .pn-field { display: grid; gap: 6px; font-weight: 500; color: var(--pn-ink); }
 .st-panel .pn-field .pn-input { min-height: 40px; }
 .st-panel .pn-done { display: grid; gap: 14px; justify-items: start; padding: 40px 32px; }
@@ -161,4 +162,5 @@
   .st-panel .pn-head, .st-panel .pn-service, .st-panel .pn-done { padding-left: 20px; padding-right: 20px; }
   .st-panel .pn-cols > * { padding: 24px 20px; }
   .st-panel .pn-input { font-size: 16px; }
+  .st-panel .pn-item-main > .pn-grow { flex-basis: 100%; }
 }
