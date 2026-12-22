@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { SECTIONS, depthAtLeast, visibleFields, type Field } from '../../admin/schema';
 import { fmtDate, fmtTime, fromTimeInput, toISO, toTimeInput } from '../../engine/time';
 import { getPath, useStore } from '../../store/store';
 import type { Booking, Depth, Service } from '../../store/types';
+import { ServiceRow } from './ServiceRow';
 
 const TABS = ['Services', 'Hours', 'Scheduling', 'Bookings', 'Google Calendar'] as const;
 type Tab = (typeof TABS)[number];
@@ -38,38 +40,85 @@ function NumberInput(p: { value: number; onChange(v: number): void; label: strin
     setDraft(String(next));
     if (next !== p.value) p.onChange(next);
   };
-  return <input type="number" className="oc-input oc-num" aria-label={p.label} min={p.min} max={p.max} step={p.step}
+  return <input type="number" className="oc-input oc-num-input" aria-label={p.label} min={p.min} max={p.max} step={p.step}
     value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />;
+}
+
+/** Examples are edited as one per line; the raw text stays local so a fresh newline survives. */
+function ExamplesInput({ service, onChange }: { service: Service; onChange(examples: string[]): void }) {
+  const parse = (text: string) => text.split('\n').map((x) => x.trim()).filter(Boolean);
+  const [text, setText] = useState(service.examples.join('\n'));
+  const saved = service.examples.join('\n');
+  useEffect(() => {
+    if (parse(text).join('\n') !== saved) setText(saved);
+    // Only follow outside changes to the saved list, not the text being typed.
+  }, [saved]);
+  return (
+    <textarea className="oc-input" rows={4} value={text} aria-describedby={`oc-ex-hint-${service.id}`}
+      onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} />
+  );
+}
+
+function ServiceEditor({ service, full, open, onToggle }: { service: Service; full: boolean; open: boolean; onToggle(): void }) {
+  const { saveService, removeService } = useStore.getState();
+  const patch = (p: Partial<Service>) => saveService({ ...service, ...p });
+  const panelId = `oc-svc-${service.id}`;
+  return (
+    <div className={`oc-svc${open ? ' is-open' : ''}`}>
+      <div className="oc-svc-row">
+        <input className="oc-input oc-grow" aria-label="Service name" value={service.name} onChange={(e) => patch({ name: e.target.value })} />
+        <span className="oc-unit">
+          <NumberInput label={`Length of ${service.name} in minutes`} value={service.durationMin} min={5} max={480} step={5}
+            onChange={(durationMin) => patch({ durationMin })} />
+          min
+        </span>
+        <Toggle label={`${service.name} bookable`} checked={service.active} onChange={(active) => patch({ active })} />
+        <button type="button" className="oc-btn oc-disclose" aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
+          {open ? 'Close' : 'Edit details'}
+          <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <div className="oc-svc-editor" id={panelId}>
+          <div className="oc-svc-fields">
+            <label className="oc-field">Description
+              <textarea className="oc-input" rows={3} value={service.description} onChange={(e) => patch({ description: e.target.value })} />
+            </label>
+            <label className="oc-field">Examples
+              <ExamplesInput service={service} onChange={(examples) => patch({ examples })} />
+              <small className="oc-help" id={`oc-ex-hint-${service.id}`}>One per line. Each line gets a 💎 on the booking page.</small>
+            </label>
+            {full && <button type="button" className="oc-btn oc-danger" onClick={() => removeService(service.id)}>Remove service</button>}
+          </div>
+          <figure className="oc-preview">
+            <figcaption>{service.active ? 'On the booking page' : 'Hidden from the booking page while off'}</figcaption>
+            <ServiceRow service={service} open />
+          </figure>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Services({ depth }: { depth: Depth }) {
   const services = useStore((s) => s.services);
-  const { saveService, removeService } = useStore.getState();
+  const [openId, setOpenId] = useState<string | null>(null);
   const full = depthAtLeast(depth, 'standard');
-  const add = () => saveService({ id: Math.random().toString(36).slice(2, 10), name: 'New service', description: '', examples: [], durationMin: 30, active: true });
-  const patch = (s: Service, p: Partial<Service>) => saveService({ ...s, ...p });
+  const add = () => {
+    const id = Math.random().toString(36).slice(2, 10);
+    useStore.getState().saveService({ id, name: 'New service', description: '', examples: [], durationMin: 30, active: true });
+    setOpenId(id);
+  };
   return (
     <>
+      <p className="oc-muted oc-lede">Customers see these in this order. Turn one off to hide it without deleting it.</p>
       {services.length === 0 && <p className="oc-muted">No services yet.</p>}
-      {services.map((s) => (
-        <div key={s.id} className="oc-item">
-          <div className="oc-item-main">
-            <input className="oc-input oc-grow" aria-label="Service name" value={s.name} onChange={(e) => patch(s, { name: e.target.value })} />
-            <span className="oc-unit">
-              <NumberInput label={`Length of ${s.name} in minutes`} value={s.durationMin} min={5} max={480} step={5} onChange={(durationMin) => patch(s, { durationMin })} />
-              min
-            </span>
-            <Toggle label={`${s.name} bookable`} checked={s.active} onChange={(active) => patch(s, { active })} />
-          </div>
-          {full && (
-            <div className="oc-item-main">
-              <textarea className="oc-input oc-grow" rows={2} aria-label={`Description of ${s.name}`} placeholder="Description"
-                value={s.description} onChange={(e) => patch(s, { description: e.target.value })} />
-              <button type="button" className="oc-btn" onClick={() => removeService(s.id)}>Remove</button>
-            </div>
-          )}
-        </div>
-      ))}
+      <div className="oc-svcs">
+        {services.map((s) => (
+          <ServiceEditor key={s.id} service={s} full={full} open={openId === s.id}
+            onToggle={() => setOpenId(openId === s.id ? null : s.id)} />
+        ))}
+      </div>
       {full && <button type="button" className="oc-btn oc-add" onClick={add}>Add a service</button>}
     </>
   );
@@ -85,7 +134,7 @@ function Hours({ depth }: { depth: Depth }) {
       {!perDay && (
         <Row label="Open every day" help="One pair of times for the whole week.">
           <TimeInput label="Opens" value={base.open} onChange={(v) => setAll('open', v)} />
-          <span className="oc-muted">to</span>
+          <span className="oc-to">to</span>
           <TimeInput label="Closes" value={base.close} onChange={(v) => setAll('close', v)} />
         </Row>
       )}
@@ -94,7 +143,7 @@ function Hours({ depth }: { depth: Depth }) {
           {perDay && !h.closed && (
             <>
               <TimeInput label={`${DAYS[i]} opens`} value={h.open} onChange={(v) => set(`hours.${i}.open`, v)} />
-              <span className="oc-muted">to</span>
+              <span className="oc-to">to</span>
               <TimeInput label={`${DAYS[i]} closes`} value={h.close} onChange={(v) => set(`hours.${i}.close`, v)} />
             </>
           )}
@@ -140,7 +189,7 @@ function Scheduling({ depth }: { depth: Depth }) {
         if (fields.length === 0) return null;
         return (
           <section key={section.id} className="oc-section">
-            <h3 className="oc-h3">{section.title}</h3>
+            <h2 className="oc-h2">{section.title}</h2>
             <p className="oc-muted">{section.blurb}</p>
             {fields.map((f) => <Row key={f.path} label={f.label} help={f.help}><FieldControl field={f} /></Row>)}
           </section>
@@ -159,10 +208,14 @@ function BookingRow({ booking, canMove }: { booking: Booking; canMove: boolean }
   return (
     <div className="oc-item">
       <div className="oc-item-main">
-        <div className="oc-grow">
-          <strong>{fmtDate(booking.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(booking.start)} to {fmtTime(booking.end)}</strong>
-          <div className="oc-muted">{service?.name ?? 'Removed service'} · {booking.name || 'No name'}{booking.phone && ` · ${booking.phone}`}</div>
-          {booking.note && <div className="oc-muted">“{booking.note}”</div>}
+        <div className="oc-when">
+          <strong>{fmtDate(booking.date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
+          <span className="oc-muted">{fmtTime(booking.start)} to {fmtTime(booking.end)}</span>
+        </div>
+        <div className="oc-who oc-grow">
+          <strong>{service?.name ?? 'Removed service'}</strong>
+          <span className="oc-muted">{booking.name || 'No name'}{booking.phone && `, ${booking.phone}`}</span>
+          {booking.note && <span className="oc-muted">“{booking.note}”</span>}
         </div>
         <button type="button" className="oc-btn" onClick={() => cancelBooking(booking.id)}>Cancel</button>
       </div>
@@ -191,9 +244,12 @@ function Google({ depth }: { depth: Depth }) {
   const google = useStore((s) => s.settings.google);
   return (
     <>
-      <div className="oc-item">
-        <strong>Connected (demo)</strong>
-        <div className="oc-muted">J's Google Calendar is linked. Bookings and personal events stay in step.</div>
+      <div className="oc-item oc-connected">
+        <span className="oc-dot" aria-hidden="true" />
+        <div>
+          <strong>Connected (demo)</strong>
+          <div className="oc-muted">J's Google Calendar is linked. Bookings and personal events stay in step.</div>
+        </div>
       </div>
       {depthAtLeast(depth, 'standard') && (
         <>
@@ -215,7 +271,7 @@ export function Admin({ depth }: { depth: Depth }) {
     <div className="st-onecard">
       <div className="oc-admin">
         <nav className="oc-nav" aria-label="Admin sections">
-          <p className="oc-kicker">J's Piercings</p>
+          <p className="oc-nav-title">J's Piercings</p>
           {TABS.map((t) => (
             <button key={t} type="button" className="oc-nav-item" aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>
           ))}
