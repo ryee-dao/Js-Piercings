@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import { computeDaySlots } from '../engine/slots';
 import { addDays, toISO, weekdayOf, type ISODate } from '../engine/time';
 import type { DaySlots, Interval } from '../engine/types';
+import { getPath, setPath } from './path';
 import { seedBookings, seedDays, seedPersonal, seedServices, seedSettings } from './seed';
 import type { Booking, Demo, Depth, Flow, PersonalEvent, Service, Settings, Step, StyleId } from './types';
 
@@ -75,14 +76,7 @@ export function availability(s: Data, serviceId: string | null, date: ISODate | 
   });
 }
 
-function setPath<T extends object>(obj: T, path: string, value: unknown): T {
-  const [head, ...rest] = path.split('.');
-  const key = head as keyof T;
-  return { ...obj, [key]: rest.length ? setPath(obj[key] as object, rest.join('.'), value) : value };
-}
-
-export const getPath = (obj: unknown, path: string): unknown =>
-  path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], obj);
+export { getPath };
 
 export const useStore = create<State>()(
   persist(
@@ -153,20 +147,21 @@ export const useStore = create<State>()(
       resetDemo: () => set((s) => ({ ...fresh(), demo: { ...fresh().demo, style: s.demo.style, view: s.demo.view, depth: s.demo.depth } })),
     }),
     {
-      name: 'js-piercings-demo-v1',
+      // Bump the name whenever the saved shape changes, so an old browser copy is dropped.
+      name: 'js-piercings-demo-v2',
       partialize: ({ services, settings, bookings, personal, demo }) => ({ services, settings, bookings, personal, demo }),
     },
   ),
 );
 
-/** Lets a link open the demo in a given state: ?style=steps&view=admin&depth=simple&lunch=floating */
+/** Lets a link open the demo in a given state: ?style=studio&view=admin&depth=simple&lunch=floating */
 export function applyUrlState() {
   const q = new URLSearchParams(location.search);
   const s = useStore.getState();
   const pick = <T extends string>(key: string, allowed: readonly T[]) =>
     allowed.includes(q.get(key) as T) ? (q.get(key) as T) : undefined;
   if (q.has('reset')) s.resetDemo();
-  const style = pick<StyleId>('style', ['panel', 'steps', 'board']);
+  const style = pick<StyleId>('style', ['panel', 'onecard', 'studio']);
   const view = pick('view', ['client', 'admin'] as const);
   const depth = pick<Depth>('depth', ['simple', 'standard', 'advanced']);
   const lunch = pick('lunch', ['off', 'fixed', 'floating'] as const);

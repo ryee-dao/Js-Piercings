@@ -18,6 +18,10 @@ body { font: 14px/1.4 system-ui, sans-serif; color: #111; background: #f3f3f1; }
 .sh-body { flex: 1; display: flex; min-height: 0; }
 .sh-stage { flex: 1; min-width: 0; overflow: auto; }
 
+.sh-crash { display: grid; gap: 12px; justify-items: start; align-content: start; padding: 24px; }
+.sh-crash code { padding: 8px 10px; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+.sh-crash .sh-btn { background: #16161a; color: #fff; }
+
 .tl { width: 340px; flex: none; overflow: auto; padding: 12px; background: #fff; border-left: 1px solid #ddd; font-size: 12px; }
 .tl-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #777; margin-bottom: 6px; }
 .tl-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }

@@ -41,7 +41,7 @@ export interface Settings {
   google: { blockPersonal: boolean; writeBookings: boolean };
 }
 
-export type StyleId = 'panel' | 'steps' | 'board';
+export type StyleId = 'panel' | 'onecard' | 'studio';
 export type Depth = 'simple' | 'standard' | 'advanced';
 export type Step = 'service' | 'time' | 'details' | 'done';
 

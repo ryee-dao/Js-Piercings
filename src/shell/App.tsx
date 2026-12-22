@@ -2,6 +2,7 @@ import { DEPTHS } from '../admin/schema';
 import { useStore } from '../store/store';
 import { STYLES } from '../styles';
 import type { StyleId } from '../store/types';
+import { Crash } from './Crash';
 import { DayTimeline } from './DayTimeline';
 
 function Seg<T extends string>(props: { label: string; value: T; options: [T, string][]; onChange(v: T): void }) {
@@ -45,7 +46,11 @@ export function App() {
         <button className="sh-btn" onClick={() => { resetDemo(); resetFlow(); }}>Reset</button>
       </header>
       <div className="sh-body">
-        <main className="sh-stage">{demo.view === 'client' ? <Booking /> : <Admin depth={demo.depth} />}</main>
+        <main className="sh-stage">
+          <Crash key={`${demo.style}-${demo.view}`} onReset={() => { resetDemo(); resetFlow(); }}>
+            {demo.view === 'client' ? <Booking /> : <Admin depth={demo.depth} />}
+          </Crash>
+        </main>
         {demo.showCalendar && <DayTimeline />}
       </div>
     </div>

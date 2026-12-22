@@ -27,7 +27,7 @@ export const seedServices = (): Service[] => [
 export const seedSettings = (): Settings => ({
   hours: Array.from({ length: 7 }, () => ({ closed: false, open: hm(10), close: hm(19) })),
   lunch: { mode: 'fixed', lengthMin: 60, fixedStart: hm(13), windowStart: hm(12), windowEnd: hm(14) },
-  anchoring: { enabled: true, tiers: 2, openDayStepMin: 30, anchorToPersonal: true, avoidSlivers: true },
+  anchoring: { enabled: true, tiers: 2, openDayStepMin: 0, anchorToPersonal: true, avoidSlivers: true },
   rules: { minNoticeMin: 120, maxDaysAhead: 60 },
   contact: { method: 'text', phone: '(555) 010-0199', instagram: '@js.piercings.example' },
   google: { blockPersonal: true, writeBookings: true },

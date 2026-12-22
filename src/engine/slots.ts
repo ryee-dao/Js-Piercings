@@ -48,8 +48,8 @@ export function lunchWindow(input: Pick<DayInput, 'hours' | 'lunch'>): Interval 
 /**
  * The times to offer for one service on one day.
  *
- * Nothing booked yet: every time on a plain grid. Once there is an appointment, times are
- * chained off it instead. Tier 1 is back-to-back with an existing appointment (straight
+ * Nothing booked yet: the times that would pack the day solid with this service (or a
+ * plain grid, by setting). Once there is an appointment, times are chained off it instead. Tier 1 is back-to-back with an existing appointment (straight
  * before or straight after). Tier 2 is where tier 1 would chain to next, so it leaves a
  * hole exactly one of this service wide. A chain that runs into lunch or a personal event
  * hops to the far side of it and carries on.
@@ -98,12 +98,26 @@ export function computeDaySlots(input: DayInput): DaySlots {
   const anchors = mergeIntervals(anchoring.anchorToPersonal ? [...bookings, ...personal] : bookings);
 
   if (!anchoring.enabled || anchors.length === 0) {
-    const step = Math.max(5, anchoring.openDayStepMin);
-    const origins = lunchBlock ? [hours.open, lunchBlock.end] : [hours.open];
-    for (const origin of origins) {
-      for (let s = origin; s + D <= hours.close; s += step) {
-        const c = { start: s, end: s + D };
-        if (!collision(c, []) && !breaksLunch(c, [])) offer({ ...c, tier: 0, side: 'open' });
+    const step = anchoring.openDayStepMin;
+    if (step <= 0) {
+      // Back-to-back: the day as it would look packed solid with this service, each time
+      // starting where the last one ends, hopping lunch and anything else in the way.
+      const taken: Interval[] = [];
+      for (let edge = hours.open; ; ) {
+        const start = scan(edge, 1, taken);
+        if (start === null) break;
+        const c = { start, end: start + D };
+        offer({ ...c, tier: 0, side: 'open' });
+        taken.push(c);
+        edge = c.end;
+      }
+    } else {
+      const origins = lunchBlock ? [hours.open, lunchBlock.end] : [hours.open];
+      for (const origin of origins) {
+        for (let s = origin; s + D <= hours.close; s += Math.max(5, step)) {
+          const c = { start: s, end: s + D };
+          if (!collision(c, []) && !breaksLunch(c, [])) offer({ ...c, tier: 0, side: 'open' });
+        }
       }
     }
   } else {

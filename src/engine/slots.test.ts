@@ -9,7 +9,7 @@ const base: DayInput = {
   bookings: [],
   personal: [],
   lunch: { mode: 'off', lengthMin: 60, fixedStart: hm(13), windowStart: hm(12), windowEnd: hm(14) },
-  anchoring: { enabled: true, tiers: 2, openDayStepMin: 30, anchorToPersonal: true, avoidSlivers: true },
+  anchoring: { enabled: true, tiers: 2, openDayStepMin: 0, anchorToPersonal: true, avoidSlivers: true },
   minServiceMin: 20,
 };
 const day = (over: Partial<DayInput>) => computeDaySlots({ ...base, ...over });
@@ -17,29 +17,39 @@ const at = (h: number, m: number, len: number): Interval => ({ start: hm(h, m), 
 const tier = (r: ReturnType<typeof day>, t: number) => r.slots.filter((s) => s.tier === t).map((s) => s.start);
 
 describe('open day', () => {
-  it('offers a plain grid when nothing is booked', () => {
-    const r = day({});
+  it('offers the times that pack the day solid, each starting where the last ends', () => {
+    const r = day({ durationMin: 20 });
     expect(r.status).toBe('open-day');
-    expect(r.slots[0].start).toBe(hm(10));
-    expect(r.slots[1].start).toBe(hm(10, 30));
-    expect(r.slots.at(-1)!.start).toBe(hm(18)); // 18:30 + 40 would run past close
+    expect(r.slots.slice(0, 3).map((s) => s.start)).toEqual([hm(10), hm(10, 20), hm(10, 40)]);
+    expect(r.slots.every((s, i) => i === 0 || s.start === r.slots[i - 1].end)).toBe(true);
+    expect(r.slots.at(-1)!.end).toBe(hm(19));
+    expect(r.slots).toHaveLength(27);
   });
 
-  it('keeps a fixed lunch clear and restarts the grid after it', () => {
-    const r = day({ lunch: { ...base.lunch, mode: 'fixed' } });
+  it('keeps a fixed lunch clear and restarts straight after it', () => {
+    const r = day({ durationMin: 20, lunch: { ...base.lunch, mode: 'fixed' } });
     const starts = r.slots.map((s) => s.start);
-    expect(starts).toContain(hm(12)); // ends 12:40
-    expect(starts).not.toContain(hm(12, 30)); // would run into 1pm
-    expect(starts).not.toContain(hm(13, 30));
+    expect(starts).toContain(hm(12, 40)); // ends exactly at 1pm
+    expect(starts.some((s) => s >= hm(12, 41) && s < hm(14))).toBe(false);
     expect(starts).toContain(hm(14));
+    expect(r.slots).toHaveLength(24); // 9 before lunch, 15 after
+  });
+
+  it('floating lunch: the packed day takes its hour where the morning run ends', () => {
+    const r = day({ lunch: { ...base.lunch, mode: 'floating' } });
+    const starts = r.slots.map((s) => s.start);
+    expect(starts.slice(0, 5)).toEqual([hm(10), hm(10, 40), hm(11, 20), hm(12), hm(13, 40)]);
   });
 
   it('a long group booking may not swallow a floating lunch', () => {
     const r = day({ durationMin: 130, lunch: { ...base.lunch, mode: 'floating' } });
-    const starts = r.slots.map((s) => s.start);
-    expect(starts).toContain(hm(10)); // ends 12:10, lunch 12:10-2 still fits
-    expect(starts).not.toContain(hm(11, 30)); // 11:30-1:40 leaves only 20 minutes
-    expect(starts).toContain(hm(13)); // lunch 12-1
+    // 10:00-12:10, lunch 12:10-1:10, then 1:10-3:20 and 3:20-5:30.
+    expect(r.slots.map((s) => s.start)).toEqual([hm(10), hm(13, 10), hm(15, 20)]);
+  });
+
+  it('can still offer a plain grid when the setting asks for one', () => {
+    const r = day({ durationMin: 20, anchoring: { ...base.anchoring, openDayStepMin: 30 } });
+    expect(r.slots.slice(0, 3).map((s) => s.start)).toEqual([hm(10), hm(10, 30), hm(11)]);
   });
 });
 

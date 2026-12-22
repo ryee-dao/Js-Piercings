@@ -28,7 +28,10 @@ export interface AnchoringSettings {
   enabled: boolean;
   /** How many rings of times a customer can reveal before "contact me". */
   tiers: number;
-  /** Spacing of the times offered on a day with nothing booked yet. */
+  /**
+   * Spacing of the times offered on a day with nothing booked yet. 0 = back-to-back: each
+   * time starts where the one before ends, so the day can fill with no gaps.
+   */
   openDayStepMin: number;
   /** Whether personal calendar events also pull appointments next to them. */
   anchorToPersonal: boolean;

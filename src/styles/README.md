@@ -1,8 +1,12 @@
 # Looks
 
-Each folder here is one look for the booking demo. A look exports two components from
-`index.tsx` and owns nothing else: all the logic lives in `src/store`, `src/engine` and
-`src/admin`.
+Each folder here is one look for the booking demo. All three are takes on the same layout,
+the one the client picked: a single calm card holding the service, a month calendar and the
+times, and an admin console with a sidebar and settings as rows. `panel` is the plain
+original; `onecard` and `studio` started as copies of it.
+
+A look exports two components from `index.tsx` and owns nothing else: all the logic lives in
+`src/store`, `src/engine` and `src/admin`.
 
 ```ts
 export function Booking(): JSX.Element;                     // the customer page
@@ -12,9 +16,12 @@ export function Admin(props: { depth: Depth }): JSX.Element; // the admin consol
 ## Boundaries
 
 - Edit only files inside your own folder. Add a plain CSS file, imported from `index.tsx`.
-- No new dependencies. Available: `lucide-react`, and these fonts: `@fontsource-variable/inter`,
-  `geist`, `fraunces`, `dm-sans`, `manrope`, `bricolage-grotesque`, `jetbrains-mono`, and
-  `@fontsource/instrument-serif`.
+- No new dependencies, and never run `npm ci` or `npm install`: `node_modules` is shared
+  with the main checkout and is already complete. Available: `lucide-react`, and these fonts,
+  each imported as `@fontsource-variable/<name>`: `inter`, `geist`, `dm-sans`, `manrope`,
+  `instrument-sans`, `schibsted-grotesk`, `hanken-grotesk`, `familjen-grotesk`, `figtree`,
+  `onest`, `red-hat-display`, `bricolage-grotesque`, `fraunces`, `newsreader`,
+  `jetbrains-mono`; plus `@fontsource/instrument-serif`.
 - Scope every CSS rule under one root class (`.st-<id>`). No global or element-only selectors.
 - The look sits inside a scrolling container between about 360px and 1400px wide (the
   calendar side panel can take 340px of the screen). Respond to the container width with
@@ -36,7 +43,8 @@ const { pickService, pickDate, pickSlot, showMoreTimes, goStep, confirm, resetFl
   with `fmtDuration`.
 - Times: `useAvailability(flow.serviceId, flow.date)` returns
   `{ status, slots: [{ start, end, tier, side }] }` in minutes from midnight (`fmtTime`).
-  - `'open-day'`: show every slot (all tier 0).
+  - `'open-day'`: show every slot (all tier 0). These are back-to-back times, so their
+    minutes follow the service length (10:00, 10:40, 11:20), not the half hour.
   - `'anchored'`: show only slots with `tier <= flow.tiersShown`. If any slot has a higher
     tier, show a "Show more times" button calling `showMoreTimes()`. Once nothing is hidden,
     show a small contact card from `settings.contact` (`method` text/call/instagram, `phone`,
