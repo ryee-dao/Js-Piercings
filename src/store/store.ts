@@ -63,7 +63,6 @@ export function availability(s: Data, serviceId: string | null, date: ISODate | 
   const today = toISO(now);
   if (date < today || date > addDays(today, s.settings.rules.maxDaysAhead)) return { status: 'closed', slots: [] };
   const span = (x: Interval) => ({ start: x.start, end: x.end });
-  const active = s.services.filter((x) => x.active);
   return computeDaySlots({
     hours: s.settings.hours[weekdayOf(date)],
     durationMin: service.durationMin,
@@ -71,7 +70,6 @@ export function availability(s: Data, serviceId: string | null, date: ISODate | 
     personal: s.settings.google.blockPersonal ? s.personal.filter((p) => p.date === date).map(span) : [],
     lunch: s.settings.lunch,
     anchoring: s.settings.anchoring,
-    minServiceMin: Math.min(...(active.length ? active : s.services).map((x) => x.durationMin)),
     earliestStart: date === today ? now.getHours() * 60 + now.getMinutes() + s.settings.rules.minNoticeMin : undefined,
   });
 }
@@ -148,7 +146,7 @@ export const useStore = create<State>()(
     }),
     {
       // Bump the name whenever the saved shape changes, so an old browser copy is dropped.
-      name: 'js-piercings-demo-v4',
+      name: 'js-piercings-demo-v5',
       partialize: ({ services, settings, bookings, personal, demo }) => ({ services, settings, bookings, personal, demo }),
     },
   ),

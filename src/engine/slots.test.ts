@@ -9,8 +9,7 @@ const base: DayInput = {
   bookings: [],
   personal: [],
   lunch: { mode: 'off', lengthMin: 60, fixedStart: hm(13), windowStart: hm(12), windowEnd: hm(14) },
-  anchoring: { enabled: true, tiers: 2, openDayStepMin: 0, anchorToPersonal: true, avoidSlivers: true },
-  minServiceMin: 20,
+  anchoring: { enabled: true, tiers: 2, openDayStepMin: 0 },
 };
 const day = (over: Partial<DayInput>) => computeDaySlots({ ...base, ...over });
 const at = (h: number, m: number, len: number): Interval => ({ start: hm(h, m), end: hm(h, m) + len });
@@ -109,32 +108,50 @@ describe('anchoring', () => {
     expect(r.slots.some((s) => s.start === hm(16))).toBe(true); // carries on straight after it
   });
 
-  it('the first booking anchors the day, not a personal event that was there before it', () => {
-    const r = day({ personal: [at(15, 0, 60)], bookings: [at(11, 5, 40)], anchoring: { ...base.anchoring, anchorToPersonal: false } });
+  it('personal events never anchor, even on a day that has a booking', () => {
+    const r = day({ personal: [at(15, 0, 60)], bookings: [at(11, 5, 40)] });
     expect(r.status).toBe('anchored');
     expect(tier(r, 1)).toEqual([hm(10, 25), hm(11, 45)]);
+    expect(tier(r, 2)).toEqual([hm(12, 25)]); // 9:45 is before opening
+    expect(r.slots).toHaveLength(3); // nothing offered next to the 3pm event
   });
 
-  it('once there is a booking, personal events pull times next to them only when the setting is on', () => {
-    const input = { personal: [at(15, 0, 60)], bookings: [at(11, 5, 40)] };
-    expect(tier(day(input), 1)).toEqual([hm(10, 25), hm(11, 45), hm(14, 20), hm(16)]);
-    const off = day({ ...input, anchoring: { ...base.anchoring, anchorToPersonal: false } });
-    expect(tier(off, 1)).toEqual([hm(10, 25), hm(11, 45)]);
+  it("Ryan's screenshot: 10:45 booked, lunch at 1, dentist at 3, a 45 minute service", () => {
+    const r = day({
+      durationMin: 45,
+      bookings: [at(10, 45, 45)],
+      personal: [at(15, 0, 60)],
+      lunch: { ...base.lunch, mode: 'fixed' },
+    });
+    expect(tier(r, 1)).toEqual([hm(10), hm(11, 30)]);
+    expect(tier(r, 2)).toEqual([hm(12, 15)]);
+    expect(r.slots).toHaveLength(3);
+  });
+
+  it('a side that would run past closing offers nothing, so the first round has one time', () => {
+    const r = day({ bookings: [at(18, 20, 40)] });
+    expect(tier(r, 1)).toEqual([hm(17, 40)]);
+    expect(tier(r, 2)).toEqual([hm(17)]);
+  });
+
+  it('never offers more than four times, however many bookings the day has', () => {
+    const r = day({ bookings: [at(12, 0, 40), at(15, 0, 40), at(17, 0, 40)], anchoring: { ...base.anchoring, tiers: 9 } });
+    expect(tier(r, 1)).toEqual([hm(11, 20), hm(12, 40)]);
+    expect(tier(r, 2)).toEqual([hm(10, 40), hm(13, 20)]);
+    expect(r.slots).toHaveLength(4);
+  });
+
+  it('fills a hole left between two bookings before anything further out', () => {
+    // 12:05 was booked first, then someone took the second-round 1:25, leaving 12:45 open.
+    const r = day({ bookings: [at(12, 5, 40), at(13, 25, 40)] });
+    expect(tier(r, 1)).toEqual([hm(11, 25), hm(12, 45)]);
+    expect(tier(r, 2)).toEqual([hm(10, 45), hm(14, 5)]);
   });
 
   it('fills an exact gap with a single time', () => {
     const r = day({ bookings: [at(10, 0, 40), at(11, 20, 40)] });
-    expect(tier(r, 1)).toContain(hm(10, 40));
-    expect(r.slots.filter((s) => s.start === hm(10, 40))).toHaveLength(1);
-  });
-
-  it('drops a second-ring time that would strand an unusable gap', () => {
-    // 90 minute hole: 40 + 40 leaves 10 minutes nobody can book.
-    const input = { bookings: [at(10, 0, 40), at(12, 10, 40)] };
-    const inHole = (r: ReturnType<typeof day>) => r.slots.filter((s) => s.start >= hm(10, 40) && s.end <= hm(12, 10));
-    expect(inHole(day(input)).every((s) => s.tier === 1)).toBe(true);
-    const loose = day({ ...input, anchoring: { ...base.anchoring, avoidSlivers: false } });
-    expect(inHole(loose).some((s) => s.tier === 2)).toBe(true);
+    expect(tier(r, 1)).toEqual([hm(10, 40)]);
+    expect(tier(r, 2)).toEqual([hm(12)]);
   });
 
   it('offers nothing on a full day', () => {

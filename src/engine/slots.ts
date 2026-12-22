@@ -45,15 +45,23 @@ export function lunchWindow(input: Pick<DayInput, 'hours' | 'lunch'>): Interval 
   return end - start >= lunch.lengthMin ? { start, end } : null;
 }
 
+/** Two rounds of two: a customer is never shown more than four times on an anchored day. */
+export const MAX_ROUNDS = 2;
+
 /**
  * The times to offer for one service on one day.
  *
- * Nothing booked yet: the times that would pack the day solid with this service (or a
- * plain grid, by setting). Once there is an appointment, times are chained off it instead.
- * A personal calendar event never counts as that first appointment. Tier 1 is back-to-back with an existing appointment (straight
- * before or straight after). Tier 2 is where tier 1 would chain to next, so it leaves a
- * hole exactly one of this service wide. A chain that runs into lunch or a personal event
- * hops to the far side of it and carries on.
+ * No booking yet: the day is open. Every time that would pack it solid with this service is
+ * offered (or a plain grid, by setting). Personal calendar events never change that: they
+ * only block their own time.
+ *
+ * Once there is a booking, the day's first appointment is the anchor and at most four times
+ * are offered, in two rounds:
+ *   round 1: the time straight before the anchor and the time straight after it;
+ *   round 2: one more service-length out on each side.
+ * A side that would run past opening or closing offers nothing, so a round can hold one
+ * time or none. A time that would land on another booking, lunch or a personal event moves
+ * to the far side of it. After round 2 the customer is told to get in touch.
  */
 export function computeDaySlots(input: DayInput): DaySlots {
   const { hours, durationMin: D, bookings, personal, lunch, anchoring } = input;
@@ -96,11 +104,8 @@ export function computeDaySlots(input: DayInput): DaySlots {
     if (!prev || slot.tier < prev.tier) found.set(slot.start, slot);
   };
 
-  // Only a booking starts the packing. A personal event alone leaves the day open: it blocks
-  // its own time and nothing more. Once there is a booking, personal events can pull
-  // appointments next to them too, by setting.
+  // Only a booking anchors a day. Personal events never do.
   const anchored = anchoring.enabled && bookings.length > 0;
-  const anchors = anchored ? mergeIntervals(anchoring.anchorToPersonal ? [...bookings, ...personal] : bookings) : [];
 
   if (!anchored) {
     const step = anchoring.openDayStepMin;
@@ -126,26 +131,18 @@ export function computeDaySlots(input: DayInput): DaySlots {
       }
     }
   } else {
-    /** A leftover gap next to the slot that no service could ever fill. */
-    const strandsGap = (c: Interval) => {
-      const before = Math.max(-Infinity, ...hard.filter((b) => b.end <= c.start).map((b) => b.end));
-      const after = Math.min(Infinity, ...hard.filter((b) => b.start >= c.end).map((b) => b.start));
-      const tooSmall = (gap: number) => gap > 0 && gap < input.minServiceMin;
-      return tooSmall(c.start - before) || tooSmall(after - c.end);
-    };
-    for (const anchor of anchors) {
-      for (const dir of [1, -1] as const) {
-        const taken: Interval[] = [];
-        let edge = dir === 1 ? anchor.end : anchor.start;
-        for (let tier = 1; tier <= anchoring.tiers; tier++) {
-          const start = scan(edge, dir, taken);
-          if (start === null) break;
-          const c = { start, end: start + D };
-          if (tier > 1 && anchoring.avoidSlivers && strandsGap(c)) break;
-          offer({ ...c, tier, side: dir === 1 ? 'after' : 'before' });
-          taken.push(c);
-          edge = dir === 1 ? c.end : c.start;
-        }
+    const anchor = mergeIntervals(bookings)[0];
+    const rounds = Math.min(MAX_ROUNDS, Math.max(1, anchoring.tiers));
+    for (const dir of [1, -1] as const) {
+      const taken: Interval[] = [];
+      let edge = dir === 1 ? anchor.end : anchor.start;
+      for (let tier = 1; tier <= rounds; tier++) {
+        const start = scan(edge, dir, taken);
+        if (start === null) break;
+        const c = { start, end: start + D };
+        offer({ ...c, tier, side: dir === 1 ? 'after' : 'before' });
+        taken.push(c);
+        edge = dir === 1 ? c.end : c.start;
       }
     }
   }

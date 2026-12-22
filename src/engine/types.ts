@@ -26,26 +26,19 @@ export interface LunchSettings {
 export interface AnchoringSettings {
   /** Off = plain grid of times, like an ordinary booking page. */
   enabled: boolean;
-  /** How many rings of times a customer can reveal before "contact me". */
+  /** Rounds of times a customer can see before "contact me": 1 or 2, two times a round. */
   tiers: number;
   /**
    * Spacing of the times offered on a day with nothing booked yet. 0 = back-to-back: each
    * time starts where the one before ends, so the day can fill with no gaps.
    */
   openDayStepMin: number;
-  /**
-   * On a day that already has a booking, personal events also pull appointments next to
-   * them. A personal event alone never starts the packing.
-   */
-  anchorToPersonal: boolean;
-  /** Hide second-ring times that would strand a gap too short for any service. */
-  avoidSlivers: boolean;
 }
 
 export interface Slot {
   start: number;
   end: number;
-  /** 0 = open day (nothing to anchor to), 1 = back-to-back, 2 = one appointment away, ... */
+  /** 0 = open day (no booking yet), 1 = first round (straight before or after), 2 = second round. */
   tier: number;
   side: 'open' | 'before' | 'after';
 }
@@ -62,8 +55,6 @@ export interface DayInput {
   personal: Interval[];
   lunch: LunchSettings;
   anchoring: AnchoringSettings;
-  /** Shortest bookable service, used by the sliver rule. */
-  minServiceMin: number;
   /** Times starting before this are dropped (today's notice period, or the past). */
   earliestStart?: number;
 }
