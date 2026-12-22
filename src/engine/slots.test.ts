@@ -154,6 +154,25 @@ describe('anchoring', () => {
     expect(tier(r, 2)).toEqual([hm(12)]);
   });
 
+  it("Ryan's short-service example: 4:00-4:30 booked, a 20 minute service leaves a 40 minute hole in round 2", () => {
+    const r = day({ durationMin: 20, bookings: [at(16, 0, 30)] });
+    expect(tier(r, 1)).toEqual([hm(15, 40), hm(16, 30)]);
+    expect(tier(r, 2)).toEqual([hm(15), hm(17, 10)]);
+    expect(r.slots).toHaveLength(4);
+  });
+
+  it('only short services step out further: a 35 minute service still leaves a hole its own length', () => {
+    const r = day({ durationMin: 35, bookings: [at(16, 0, 30)] });
+    expect(tier(r, 1)).toEqual([hm(15, 25), hm(16, 30)]);
+    expect(tier(r, 2)).toEqual([hm(14, 50), hm(17, 5)]);
+  });
+
+  it('a short service after lunch: round 2 leaves its 40 minutes from where round 1 landed', () => {
+    const r = day({ durationMin: 20, bookings: [at(12, 20, 35)], lunch: { ...base.lunch, mode: 'fixed' } });
+    expect(tier(r, 1)).toEqual([hm(12), hm(14)]); // 12:55 + 20 would run into lunch
+    expect(tier(r, 2)).toEqual([hm(11, 20), hm(14, 40)]);
+  });
+
   it('offers nothing on a full day', () => {
     const r = day({ bookings: [{ start: hm(10), end: hm(19) }] });
     expect(r.slots).toEqual([]);

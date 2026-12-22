@@ -49,6 +49,14 @@ export function lunchWindow(input: Pick<DayInput, 'hours' | 'lunch'>): Interval 
 export const MAX_ROUNDS = 2;
 
 /**
+ * Short services (a 20 minute Downsize) step further out in round 2. Stepping by their own
+ * length would leave a 20 minute hole that only another short service could fill, so they
+ * leave a 40 minute hole instead, which a regular appointment fits.
+ */
+export const SHORT_SERVICE_MAX_MIN = 20;
+export const SHORT_SERVICE_GAP_MIN = 40;
+
+/**
  * The times to offer for one service on one day.
  *
  * No booking yet: the day is open. Every time that would pack it solid with this service is
@@ -58,7 +66,8 @@ export const MAX_ROUNDS = 2;
  * Once there is a booking, the day's first appointment is the anchor and at most four times
  * are offered, in two rounds:
  *   round 1: the time straight before the anchor and the time straight after it;
- *   round 2: one more service-length out on each side.
+ *   round 2: one more step out on each side, leaving a hole one service-length wide
+ *            (40 minutes wide for a service of 20 minutes or less).
  * A side that would run past opening or closing offers nothing, so a round can hold one
  * time or none. A time that would land on another booking, lunch or a personal event moves
  * to the far side of it. After round 2 the customer is told to get in touch.
@@ -133,6 +142,7 @@ export function computeDaySlots(input: DayInput): DaySlots {
   } else {
     const anchor = mergeIntervals(bookings)[0];
     const rounds = Math.min(MAX_ROUNDS, Math.max(1, anchoring.tiers));
+    const gap = D <= SHORT_SERVICE_MAX_MIN ? SHORT_SERVICE_GAP_MIN : D;
     for (const dir of [1, -1] as const) {
       const taken: Interval[] = [];
       let edge = dir === 1 ? anchor.end : anchor.start;
@@ -142,7 +152,8 @@ export function computeDaySlots(input: DayInput): DaySlots {
         const c = { start, end: start + D };
         offer({ ...c, tier, side: dir === 1 ? 'after' : 'before' });
         taken.push(c);
-        edge = dir === 1 ? c.end : c.start;
+        // Where the next round starts: far enough out to leave a hole `gap` wide.
+        edge = dir === 1 ? c.start + gap : c.end - gap;
       }
     }
   }
