@@ -3,6 +3,7 @@ import { SECTIONS, depthAtLeast, visibleFields, type Field } from '../../admin/s
 import { fmtDate, fmtTime, fromTimeInput, toISO, toTimeInput } from '../../engine/time';
 import { getPath, useStore } from '../../store/store';
 import type { Booking, Depth, Service } from '../../store/types';
+import { ServiceRow } from './ServiceRow';
 
 const TABS = ['Services', 'Hours', 'Scheduling', 'Bookings', 'Google Calendar'] as const;
 type Tab = (typeof TABS)[number];
@@ -10,9 +11,9 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const set = (path: string, value: unknown) => useStore.getState().setSetting(path, value);
 
 /** A setting: label (and help) on the left, control on the right. */
-function Row({ label, help, children }: { label: ReactNode; help?: string; children: ReactNode }) {
+function Row({ label, help, children, className }: { label: ReactNode; help?: string; children: ReactNode; className?: string }) {
   return (
-    <div className="sd-row">
+    <div className={className ? `sd-row ${className}` : 'sd-row'}>
       <div className="sd-row-label">{label}{help && <small className="sd-help">{help}</small>}</div>
       <div className="sd-row-control">{children}</div>
     </div>
@@ -42,35 +43,80 @@ function NumberInput(p: { value: number; onChange(v: number): void; label: strin
     value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />;
 }
 
+/** One service: a compact line with the on/off switch, opening into the full editor and a live preview. */
+function ServiceEditor({ service, depth, open, onToggle }: { service: Service; depth: Depth; open: boolean; onToggle(): void }) {
+  const { saveService, removeService } = useStore.getState();
+  // The raw text is kept here: rebuilding it from the saved array would swallow a newline just typed.
+  const [examples, setExamples] = useState(() => service.examples.join('\n'));
+  const patch = (p: Partial<Service>) => saveService({ ...service, ...p });
+  const editorId = `sd-svc-${service.id}`;
+  return (
+    <div className="sd-item sd-svc" data-open={open || undefined}>
+      <div className="sd-item-main">
+        <div className="sd-grow sd-svc-title">
+          <strong>{service.name || 'Untitled service'}</strong>
+          <span className="sd-muted">{service.durationMin} min{service.active ? '' : ', hidden from customers'}</span>
+        </div>
+        <Toggle label={`${service.name} bookable`} checked={service.active} onChange={(active) => patch({ active })} />
+        <button type="button" className="sd-btn" aria-expanded={open} aria-controls={editorId} onClick={onToggle}>
+          {open ? 'Done' : 'Edit'}
+        </button>
+      </div>
+      {open && (
+        <div className="sd-svc-body" id={editorId}>
+          <div className="sd-svc-fields">
+            <label className="sd-field">Name
+              <input className="sd-input" value={service.name} onChange={(e) => patch({ name: e.target.value })} />
+            </label>
+            <div className="sd-field">
+              <span>Length</span>
+              <span className="sd-unit">
+                <NumberInput label={`Length of ${service.name} in minutes`} value={service.durationMin} min={5} max={480} step={5}
+                  onChange={(durationMin) => patch({ durationMin })} />
+                minutes
+              </span>
+            </div>
+            <label className="sd-field">Description
+              <textarea className="sd-input" rows={2} value={service.description} onChange={(e) => patch({ description: e.target.value })} />
+            </label>
+            <label className="sd-field">
+              <span>Examples <small className="sd-help">One per line. Each line gets a 💎 on the booking page.</small></span>
+              <textarea className="sd-input" rows={4} value={examples}
+                onChange={(e) => {
+                  setExamples(e.target.value);
+                  patch({ examples: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) });
+                }} />
+            </label>
+            {depthAtLeast(depth, 'standard') && (
+              <button type="button" className="sd-btn sd-danger" onClick={() => removeService(service.id)}>Remove this service</button>
+            )}
+          </div>
+          <div className="sd-preview">
+            <p className="sd-preview-label">How customers see it</p>
+            <div className="sd-preview-card"><ServiceRow service={service} /></div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Services({ depth }: { depth: Depth }) {
   const services = useStore((s) => s.services);
-  const { saveService, removeService } = useStore.getState();
-  const full = depthAtLeast(depth, 'standard');
-  const add = () => saveService({ id: Math.random().toString(36).slice(2, 10), name: 'New service', description: '', examples: [], durationMin: 30, active: true });
-  const patch = (s: Service, p: Partial<Service>) => saveService({ ...s, ...p });
+  const [open, setOpen] = useState<string | null>(null);
+  const add = () => {
+    const id = Math.random().toString(36).slice(2, 10);
+    useStore.getState().saveService({ id, name: 'New service', description: '', examples: [], durationMin: 30, active: true });
+    setOpen(id);
+  };
   return (
     <>
+      <p className="sd-muted sd-intro">Shown to customers in this order. Switch one off to hide it from the booking page.</p>
       {services.length === 0 && <p className="sd-muted">No services yet.</p>}
       {services.map((s) => (
-        <div key={s.id} className="sd-item">
-          <div className="sd-item-main">
-            <input className="sd-input sd-grow" aria-label="Service name" value={s.name} onChange={(e) => patch(s, { name: e.target.value })} />
-            <span className="sd-unit">
-              <NumberInput label={`Length of ${s.name} in minutes`} value={s.durationMin} min={5} max={480} step={5} onChange={(durationMin) => patch(s, { durationMin })} />
-              min
-            </span>
-            <Toggle label={`${s.name} bookable`} checked={s.active} onChange={(active) => patch(s, { active })} />
-          </div>
-          {full && (
-            <div className="sd-item-main">
-              <textarea className="sd-input sd-grow" rows={2} aria-label={`Description of ${s.name}`} placeholder="Description"
-                value={s.description} onChange={(e) => patch(s, { description: e.target.value })} />
-              <button type="button" className="sd-btn" onClick={() => removeService(s.id)}>Remove</button>
-            </div>
-          )}
-        </div>
+        <ServiceEditor key={s.id} service={s} depth={depth} open={open === s.id} onToggle={() => setOpen(open === s.id ? null : s.id)} />
       ))}
-      {full && <button type="button" className="sd-btn sd-add" onClick={add}>Add a service</button>}
+      {depthAtLeast(depth, 'standard') && <button type="button" className="sd-btn sd-add" onClick={add}>Add a service</button>}
     </>
   );
 }
@@ -84,19 +130,21 @@ function Hours({ depth }: { depth: Depth }) {
     <>
       {!perDay && (
         <Row label="Open every day" help="One pair of times for the whole week.">
-          <TimeInput label="Opens" value={base.open} onChange={(v) => setAll('open', v)} />
-          <span className="sd-muted">to</span>
-          <TimeInput label="Closes" value={base.close} onChange={(v) => setAll('close', v)} />
+          <span className="sd-hours-pair">
+            <TimeInput label="Opens" value={base.open} onChange={(v) => setAll('open', v)} />
+            <span className="sd-muted">to</span>
+            <TimeInput label="Closes" value={base.close} onChange={(v) => setAll('close', v)} />
+          </span>
         </Row>
       )}
       {hours.map((h, i) => (
-        <Row key={i} label={DAYS[i]}>
+        <Row key={i} label={DAYS[i]} className="sd-day-row">
           {perDay && !h.closed && (
-            <>
+            <span className="sd-hours-pair">
               <TimeInput label={`${DAYS[i]} opens`} value={h.open} onChange={(v) => set(`hours.${i}.open`, v)} />
               <span className="sd-muted">to</span>
               <TimeInput label={`${DAYS[i]} closes`} value={h.close} onChange={(v) => set(`hours.${i}.close`, v)} />
-            </>
+            </span>
           )}
           <span className="sd-muted sd-state">{h.closed ? 'Closed' : 'Open'}</span>
           <Toggle label={`${DAYS[i]} open`} checked={!h.closed} onChange={(v) => set(`hours.${i}.closed`, !v)} />
@@ -161,7 +209,11 @@ function BookingRow({ booking, canMove }: { booking: Booking; canMove: boolean }
       <div className="sd-item-main">
         <div className="sd-grow">
           <strong>{fmtDate(booking.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(booking.start)} to {fmtTime(booking.end)}</strong>
-          <div className="sd-muted">{service?.name ?? 'Removed service'} · {booking.name || 'No name'}{booking.phone && ` · ${booking.phone}`}</div>
+          <div className="sd-meta">
+            <span>{service?.name ?? 'Removed service'}</span>
+            <span>{booking.name || 'No name'}</span>
+            {booking.phone && <span>{booking.phone}</span>}
+          </div>
           {booking.note && <div className="sd-muted">“{booking.note}”</div>}
         </div>
         <button type="button" className="sd-btn" onClick={() => cancelBooking(booking.id)}>Cancel</button>
@@ -191,9 +243,12 @@ function Google({ depth }: { depth: Depth }) {
   const google = useStore((s) => s.settings.google);
   return (
     <>
-      <div className="sd-item">
-        <strong>Connected (demo)</strong>
-        <div className="sd-muted">J's Google Calendar is linked. Bookings and personal events stay in step.</div>
+      <div className="sd-status">
+        <span className="sd-dot" aria-hidden />
+        <div>
+          <strong>Connected (demo)</strong>
+          <div className="sd-muted">J's Google Calendar is linked. Bookings and personal events stay in step.</div>
+        </div>
       </div>
       {depthAtLeast(depth, 'standard') && (
         <>
@@ -215,7 +270,7 @@ export function Admin({ depth }: { depth: Depth }) {
     <div className="st-studio">
       <div className="sd-admin">
         <nav className="sd-nav" aria-label="Admin sections">
-          <p className="sd-kicker">J's Piercings</p>
+          <p className="sd-brand">J's Piercings</p>
           {TABS.map((t) => (
             <button key={t} type="button" className="sd-nav-item" aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>
           ))}
